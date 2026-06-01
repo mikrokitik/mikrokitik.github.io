@@ -1,35 +1,60 @@
 ---
-title: Start
+title: IP2326
 layout: home
 ---
 
-This is a *bare-minimum* template to create a Jekyll site that uses the [Just the Docs] theme. You can easily set the created site to be published on [GitHub Pages] – the [README] file explains how to do that, along with other details.
+# IP2326 Charging Controller
 
-If [Jekyll] is installed on your computer, you can also build and preview the created site *locally*. This lets you test changes before committing them, and avoids waiting for GitHub Pages.[^1] And you will be able to deploy your local build to a different platform than GitHub Pages.
+Ця сторінка містить технічну документацію та параметри контролера заряду IP2326 на основі доступного даташиту.
 
-More specifically, the created site:
+## Огляд
+IP2326 — це контролер, що підтримує зарядку акумуляторів послідовного з'єднання (2 або 3 серії) та забезпечує налаштування струму, напруги та захисту.
 
-- uses a gem-based approach, i.e. uses a `Gemfile` and loads the `just-the-docs` gem
-- uses the [GitHub Pages / Actions workflow] to build and publish the site on GitHub Pages
+## Конфігурація виводів
 
-Other than that, you're free to customize sites that you create with this template, however you like. You can easily change the versions of `just-the-docs` and Jekyll it uses, as well as adding further plugins.
+| Вивід | Назва | Опис |
+| :--- | :--- | :--- |
+| 5 | **BAT_STA** | Індикація стану заряду: низький рівень (low) — режим trickle charge, високий рівень (high) — режим постійного струму [1]. |
+| 6 | **LED6** | Світлодіодний індикатор заряду [1]. |
+| 7 | **TIME_SET** | Налаштування захисту за часом завершення заряду [1]. |
+| 8 | **VIN_UVSET** | Налаштування порогу зниженої напруги входу (under-voltage) [1]. |
+| 9 | **VIN_OVSET** | Налаштування порогу підвищеної напруги входу (over-voltage) [1]. |
+| 10 | **CON_SEL** | Вибір серії акумуляторів: підвісити (floating) для 2 серій; підключити до GND через резистор 1 кОм для 3 серій [1]. |
+| 11 | **ISET** | Встановлення струму заряду (заборонено залишати підвішеним) [1]. |
+| 12 | **EN** | Вивід увімкнення: при підключенні до GND чип не працює [1]. |
+| 13 | **VIN** | Вхідне живлення та контрольний вивід [1]. |
+| 14 | **BST** | Виводи схеми бутстрепу (потрібен конденсатор 0.1uF поруч із BST та LX) [1]. |
+| 15-17| **LX** | DCDC перемикальний вузол, підключення до зовнішнього індуктора [1]. |
+| 18 | **PGND** | Силова земля (Power ground) [1]. |
+| 19-20| **VSYS** | Проміжний вузол виходу буста (потрібно два керамічних конденсатори по 22uF поруч із виводом) [1]. |
 
-[Browse our documentation][Just the Docs] to learn more about how to use this theme.
+## Електричні характеристики
 
-To get started with creating a site, simply:
+### Струми та напруги
+| Параметр | Опис | Значення |
+| :--- | :--- | :--- |
+| **ITRKL** | Струм trickle charge (при VIN=5V, VOUT < 3.6V) | 50 – 70 mA [1] |
+| **ITRKL** | Струм trickle charge (при VIN=5V, 3.6V $\le$ VOUT < 6V, RISET=90K) | 100 – 150 mA [1] |
+| **ISTOP** | Струм відсікання заряду (Charge Cut-off) | 200 – 300 mA [1] |
+| **ILed** | Струм керування світлодіодом (при VIN=5V) | 5 mA [1] |
+| **INTC** | Струм на виводі NTC | 19 – 21 $\mu$A [1] |
+| **TOTP** | Поріг спрацювання теплового захисту | 125 – 145 ℃ [1] |
 
-1. click "[use this template]" to create a GitHub repository
-2. go to Settings > Pages > Build and deployment > Source, and select GitHub Actions
+### Логічні рівні (EN)
+- **EN High Level (ENINH):** 1.4 В $\rightarrow$ VIN [1]
+- **EN Low Level (ENINL):** 0 В $\rightarrow$ 1.2 В [1]
 
-If you want to maintain your docs in the `docs` directory of an existing project repo, see [Hosting your docs from an existing project repo](https://github.com/just-the-docs/just-the-docs-template/blob/main/README.md#hosting-your-docs-from-an-existing-project-repo) in the template README.
+## Налаштування цільової напруги (VTRGT)
 
-----
+Цільова напруга заряду залежить від значення резистора **RVSET**:
 
-[^1]: [It can take up to 10 minutes for changes to your site to publish after you push the changes to GitHub](https://docs.github.com/en/pages/setting-up-a-github-pages-site-with-jekyll/creating-a-github-pages-site-with-jekyll#creating-your-site).
+| Резистор RVSET | Цільова напруга (V) |
+| :--- | :--- |
+| NC (не підключено) | 8.3 – 8.5 V [1] |
+| 120K | 8.2 – 8.4 V [1] |
+| 68K | 8.1 – 8.3 V [1] |
+| 1K | 8.0 – 8.2 V [1] |
 
-[Just the Docs]: https://just-the-docs.github.io/just-the-docs/
-[GitHub Pages]: https://docs.github.com/en/pages
-[README]: https://github.com/just-the-docs/just-the-docs-template/blob/main/README.md
-[Jekyll]: https://jekyllrb.com
-[GitHub Pages / Actions workflow]: https://github.blog/changelog/2022-07-27-github-pages-custom-github-actions-workflows-beta/
-[use this template]: https://github.com/just-the-docs/just-the-docs-template/generate
+## Параметри струму заряду (ICHRG)
+Для константного струму при зарядці 2-х послідовних акумуляторів (VOUT=7.6V, RISET=90K):
+- **Струм заряду:** 0.9 – 1.1 A [1].
